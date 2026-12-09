@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hostel Management System</title>
+<style>
+  :root {
+    --primary: #6366f1; --primary-dark: #4f46e5; --accent: #06b6d4;
+    --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+    --green: #10b981; --red: #ef4444; --amber: #f59e0b; --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { width: 250px; background: linear-gradient(180deg, #1e1b4b, #312e81); color: #fff; padding: 24px 16px; position: fixed; top: 0; bottom: 0; display: flex; flex-direction: column; }
+  .logo { display: flex; align-items: center; gap: 12px; padding: 0 8px 24px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .logo .icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: grid; place-items: center; font-size: 22px; }
+  .logo h1 { font-size: 16px; line-height: 1.2; }
+  .logo small { opacity: .65; font-size: 11px; font-weight: 400; }
+  nav { margin-top: 22px; display: flex; flex-direction: column; gap: 6px; }
+  nav button { background: none; border: none; color: rgba(255,255,255,.75); text-align: left; padding: 12px 14px; border-radius: 10px; font-size: 14px; cursor: pointer; display: flex; gap: 12px; align-items: center; transition: .2s; }
+  nav button:hover { background: rgba(255,255,255,.08); color: #fff; }
+  nav button.active { background: rgba(255,255,255,.16); color: #fff; font-weight: 600; }
+  .version { margin-top: auto; text-align: center; font-size: 12px; opacity: .8; background: rgba(255,255,255,.1); padding: 8px; border-radius: 10px; }
+
+  /* Main */
+  main { margin-left: 250px; flex: 1; padding: 28px 32px; min-width: 0; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .topbar h2 { font-size: 26px; }
+  .topbar p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+  .btn { border: none; border-radius: 10px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer; transition: .2s; color: #fff; background: var(--primary); }
+  .btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn.ghost { background: #eef2ff; color: var(--primary-dark); }
+  .btn.ghost:hover { background: #e0e7ff; }
+  .btn.danger { background: #fee2e2; color: var(--red); }
+  .btn.danger:hover { background: #fecaca; }
+  .btn.ok { background: #d1fae5; color: #047857; }
+  .btn.sm { padding: 6px 11px; font-size: 12px; }
+
+  /* Stat cards */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; margin-bottom: 24px; }
+  .stat { background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; justify-content: space-between; align-items: center; border-left: 5px solid var(--c, var(--primary)); }
+  .stat .num { font-size: 32px; font-weight: 700; }
+  .stat .lbl { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .stat .ico { font-size: 30px; opacity: .85; }
+
+  .card { background: var(--card); border-radius: 16px; padding: 22px; box-shadow: 0 1px 3px rgba(0,0,0,.06); margin-bottom: 22px; }
+  .card h3 { font-size: 17px; margin-bottom: 14px; }
+  .progress { height: 14px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 99px; transition: width .6s; }
+  .progress-lbl { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+
+  /* Rooms grid */
+  .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+  .room { background: var(--card); border-radius: 16px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); border-top: 5px solid var(--green); transition: .2s; }
+  .room:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+  .room.full { border-top-color: var(--red); }
+  .room .head { display: flex; justify-content: space-between; align-items: center; }
+  .room .no { font-size: 22px; font-weight: 700; }
+  .room .meta { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+  .room .fee { font-weight: 600; margin: 10px 0; }
+  .room .actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+  .badge { padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .badge.green { background: #d1fae5; color: #047857; }
+  .badge.red { background: #fee2e2; color: #b91c1c; }
+  .badge.amber { background: #fef3c7; color: #b45309; }
+  .badge.gray { background: #e2e8f0; color: #475569; }
+
+  /* Table */
+  .search { width: 100%; max-width: 320px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 13px 12px; border-bottom: 1px solid var(--border); font-size: 14px; white-space: nowrap; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:hover td { background: #f8fafc; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; display: inline-grid; place-items: center; font-weight: 700; margin-right: 10px; vertical-align: middle; }
+  .row-actions { display: flex; gap: 6px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+
+  /* Modal */
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; place-items: center; z-index: 50; padding: 16px; }
+  .overlay.show { display: grid; }
+  .modal { background: #fff; border-radius: 18px; padding: 26px; width: 100%; max-width: 440px; animation: pop .2s; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal h3 { margin-bottom: 16px; font-size: 19px; }
+  .modal label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
+  .modal input, .modal select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+  .modal input:focus, .modal select:focus, .search:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+  .modal .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 24px; right: 24px; background: #0f172a; color: #fff; padding: 13px 20px; border-radius: 12px; font-size: 14px; opacity: 0; transform: translateY(20px); transition: .3s; z-index: 99; pointer-events: none; }
+  #toast.show { opacity: 1; transform: none; }
+  #toast.err { background: var(--red); }
+
+  .view { display: none; } .view.active { display: block; }
+
+  @media (max-width: 800px) {
+    .sidebar { position: static; width: 100%; flex-direction: row; align-items: center; padding: 12px; overflow-x: auto; }
+    .logo { border: none; padding: 0 12px 0 0; } .logo small, .version { display: none; }
+    nav { flex-direction: row; margin: 0; } body { flex-direction: column; }
+    main { margin-left: 0; padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="icon">🏨</div>
+    <h1>Hostel Manager<br><small>CI/CD with Jenkins &amp; Docker</small></h1>
+  </div>
+  <nav>
+    <button class="active" data-view="dashboard">📊 Dashboard</button>
+    <button data-view="rooms">🛏️ Rooms</button>
+    <button data-view="students">🎓 Students</button>
+  </nav>
+  <div class="version">Version 1.0</div>
+</aside>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dashboard">
+    <div class="topbar">
+      <div><h2>Dashboard</h2><p>Hostel ka mukammal overview</p></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <h3>Hostel Occupancy</h3>
+      <div class="progress-lbl"><span id="occ-text"></span><span id="occ-pct"></span></div>
+      <div class="progress"><div id="occ-bar" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <h3>Recent Students</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Department</th><th>Room</th><th>Fee</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ROOMS -->
+  <section class="view" id="view-rooms">
+    <div class="topbar">
+      <div><h2>Rooms</h2><p>Saare rooms aur unki availability</p></div>
+      <button class="btn" onclick="openRoomModal()">+ Add Room</button>
+    </div>
+    <div class="rooms" id="rooms"></div>
+  </section>
+
+  <!-- STUDENTS -->
+  <section class="view" id="view-students">
+    <div class="topbar">
+      <div><h2>Students</h2><p>Registered students aur room allotment</p></div>
+      <button class="btn" onclick="openStudentModal()">+ Add Student</button>
+    </div>
+    <div class="card">
+      <input class="search" id="search" placeholder="🔍 Name, roll no ya department search karo...">
+      <div class="table-wrap" style="margin-top:14px"><table>
+        <thead><tr><th>Student</th><th>Roll No</th><th>Department</th><th>Phone</th><th>Room</th><th>Fee</th><th>Actions</th></tr></thead>
+        <tbody id="students"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<!-- Room modal -->
+<div class="overlay" id="roomModal"><div class="modal">
+  <h3>Add New Room</h3>
+  <div class="row2">
+    <div><label>Room No</label><input id="r_no" placeholder="e.g. 104"></div>
+    <div><label>Floor</label><input id="r_floor" type="number" value="1" min="1"></div>
+  </div>
+  <label>Room Type</label>
+  <select id="r_type">
+    <option value="Single" data-cap="1">Single (1 bed)</option>
+    <option value="Double" data-cap="2">Double (2 beds)</option>
+    <option value="Triple" data-cap="3">Triple (3 beds)</option>
+    <option value="Quad" data-cap="4">Quad (4 beds)</option>
+  </select>
+  <label>Monthly Fee (Rs)</label><input id="r_fee" type="number" placeholder="e.g. 9000">
+  <div class="foot">
+    <button class="btn ghost" onclick="closeModals()">Cancel</button>
+    <button class="btn" onclick="saveRoom()">Save Room</button>
+  </div>
+</div></div>
+
+<!-- Student modal -->
+<div class="overlay" id="studentModal"><div class="modal">
+  <h3>Add New Student</h3>
+  <label>Full Name</label><input id="s_name" placeholder="Student ka naam">
+  <div class="row2">
+    <div><label>Roll No</label><input id="s_roll" placeholder="CS-22-001"></div>
+    <div><label>Phone</label><input id="s_phone" placeholder="03xx-xxxxxxx"></div>
+  </div>
+  <label>Department</label><input id="s_dept" placeholder="Computer Science">
+  <div class="foot">
+    <button class="btn ghost" onclick="closeModals()">Cancel</button>
+    <button class="btn" onclick="saveStudent()">Save Student</button>
+  </div>
+</div></div>
+
+<!-- Allocate modal -->
+<div class="overlay" id="allocModal"><div class="modal">
+  <h3>Room Allot Karo</h3>
+  <p id="alloc-name" style="color:var(--muted);font-size:14px"></p>
+  <label>Available Rooms</label>
+  <select id="alloc-room"></select>
+  <div class="foot">
+    <button class="btn ghost" onclick="closeModals()">Cancel</button>
+    <button class="btn" onclick="confirmAllocate()">Allot Room</button>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+const API = '/api';
+let rooms = [], students = [], allocStudentId = null;
+
+const $ = id => document.getElementById(id);
+const esc = t => { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; };
+const money = n => 'Rs ' + Number(n).toLocaleString();
+
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg; t.className = 'show' + (isErr ? ' err' : '');
+  setTimeout(() => t.className = '', 2600);
+}
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch(API + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Kuch masla aa gaya');
+  return data;
+}
+
+// Navigation
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  b.classList.add('active');
+  $('view-' + b.dataset.view).classList.add('active');
+});
+
+// ---------- Load everything ----------
+async function loadAll() {
+  try {
+    const [stats, r, s] = await Promise.all([api('/stats'), api('/rooms'), api('/students')]);
+    rooms = r; students = s;
+    renderStats(stats); renderRooms(); renderStudents(); renderRecent();
+  } catch (e) { toast('Backend se connect nahi ho raha', true); }
+}
+
+function renderStats(s) {
+  const cards = [
+    ['Total Rooms', s.total_rooms, '🚪', '#6366f1'],
+    ['Total Beds', s.total_beds, '🛏️', '#06b6d4'],
+    ['Occupied Beds', s.occupied_beds, '🔒', '#ef4444'],
+    ['Available Beds', s.available_beds, '✅', '#10b981'],
+    ['Students', s.total_students, '🎓', '#8b5cf6'],
+    ['Fee Pending', s.fee_pending, '⏳', '#f59e0b']
+  ];
+  $('stats').innerHTML = cards.map(c => `
+    <div class="stat" style="--c:${c[3]}">
+      <div><div class="num">${c[1]}</div><div class="lbl">${c[0]}</div></div>
+      <div class="ico">${c[2]}</div>
+    </div>`).join('');
+  const pct = s.total_beds ? Math.round(s.occupied_beds / s.total_beds * 100) : 0;
+  $('occ-text').textContent = `${s.occupied_beds} / ${s.total_beds} beds occupied`;
+  $('occ-pct').textContent = pct + '%';
+  $('occ-bar').style.width = pct + '%';
+}
+
+function renderRecent() {
+  const rows = students.slice(0, 5);
+  $('recent').innerHTML = rows.length ? rows.map(s => `
+    <tr>
+      <td><span class="avatar">${esc(s.name[0])}</span>${esc(s.name)}</td>
+      <td>${esc(s.department)}</td>
+      <td>${s.room_no ? esc(s.room_no) : '<span class="badge gray">Not allotted</span>'}</td>
+      <td>${s.fee_paid ? '<span class="badge green">Paid</span>' : '<span class="badge amber">Pending</span>'}</td>
+    </tr>`).join('') : '<tr><td colspan="4" class="empty">Koi student nahi</td></tr>';
+}
+
+function renderRooms() {
+  $('rooms').innerHTML = rooms.length ? rooms.map(r => {
+    const occ = Number(r.occupied), full = occ >= r.capacity;
+    const pct = Math.round(occ / r.capacity * 100);
+    return `
+    <div class="room ${full ? 'full' : ''}">
+      <div class="head">
+        <span class="no">Room ${esc(r.room_no)}</span>
+        <span class="badge ${full ? 'red' : 'green'}">${full ? 'Full' : 'Available'}</span>
+      </div>
+      <div class="meta">${esc(r.room_type)} • Floor ${r.floor}</div>
+      <div class="progress-lbl"><span>${occ} / ${r.capacity} beds</span><span>${pct}%</span></div>
+      <div class="progress"><div style="width:${pct}%"></div></div>
+      <div class="fee">${money(r.fee)} / month</div>
+      <div class="actions"><button class="btn danger sm" onclick="deleteRoom(${r.id})">Delete</button></div>
+    </div>`;
+  }).join('') : '<div class="card empty">Koi room nahi, "Add Room" dabao</div>';
+}
+
+function renderStudents() {
+  const q = $('search').value.toLowerCase();
+  const list = students.filter(s =>
+    [s.name, s.roll_no, s.department].join(' ').toLowerCase().includes(q));
+  $('students').innerHTML = list.length ? list.map(s => `
+    <tr>
+      <td><span class="avatar">${esc(s.name[0])}</span>${esc(s.name)}</td>
+      <td>${esc(s.roll_no)}</td>
+      <td>${esc(s.department)}</td>
+      <td>${esc(s.phone)}</td>
+      <td>${s.room_no ? `<span class="badge green">Room ${esc(s.room_no)}</span>` : '<span class="badge gray">Not allotted</span>'}</td>
+      <td>${s.fee_paid ? '<span class="badge green">Paid</span>' : '<span class="badge amber">Pending</span>'}</td>
+      <td><div class="row-actions">
+        ${s.room_id
+          ? `<button class="btn ghost sm" onclick="vacate(${s.id})">Vacate</button>`
+          : `<button class="btn sm" onclick="openAlloc(${s.id})">Allot Room</button>`}
+        <button class="btn ok sm" onclick="toggleFee(${s.id})">Fee</button>
+        <button class="btn danger sm" onclick="deleteStudent(${s.id})">Delete</button>
+      </div></td>
+    </tr>`).join('') : '<tr><td colspan="7" class="empty">Koi student nahi mila</td></tr>';
+}
+$('search').oninput = renderStudents;
+
+// ---------- Modals ----------
+function closeModals() { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('show')); }
+document.querySelectorAll('.overlay').forEach(o => o.onclick = e => { if (e.target === o) closeModals(); });
+
+function openRoomModal() { $('roomModal').classList.add('show'); }
+function openStudentModal() { $('studentModal').classList.add('show'); }
+
+async function saveRoom() {
+  const opt = $('r_type').selectedOptions[0];
+  try {
+    await api('/rooms', 'POST', {
+      room_no: $('r_no').value.trim(), floor: $('r_floor').value,
+      room_type: opt.value, capacity: opt.dataset.cap, fee: $('r_fee').value
+    });
+    closeModals(); $('r_no').value = ''; $('r_fee').value = '';
+    toast('Room add ho gaya ✅'); loadAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveStudent() {
+  try {
+    await api('/students', 'POST', {
+      name: $('s_name').value.trim(), roll_no: $('s_roll').value.trim(),
+      phone: $('s_phone').value.trim(), department: $('s_dept').value.trim()
+    });
+    closeModals();
+    ['s_name', 's_roll', 's_phone', 's_dept'].forEach(i => $(i).value = '');
+    toast('Student add ho gaya ✅'); loadAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+function openAlloc(id) {
+  allocStudentId = id;
+  const s = students.find(x => x.id === id);
+  $('alloc-name').textContent = 'Student: ' + s.name;
+  const free = rooms.filter(r => Number(r.occupied) < r.capacity);
+  $('alloc-room').innerHTML = free.length
+    ? free.map(r => `<option value="${r.id}">Room ${esc(r.room_no)} (${r.room_type}) - ${r.capacity - r.occupied} bed khali</option>`).join('')
+    : '<option value="">Koi room khali nahi</option>';
+  $('allocModal').classList.add('show');
+}
+
+async function confirmAllocate() {
+  const room_id = $('alloc-room').value;
+  if (!room_id) return toast('Koi room available nahi', true);
+  try {
+    await api(`/students/${allocStudentId}/allocate`, 'POST', { room_id });
+    closeModals(); toast('Room allot ho gaya ✅'); loadAll();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function vacate(id) { await api(`/students/${id}/vacate`, 'POST'); toast('Room khali kar diya'); loadAll(); }
+async function toggleFee(id) { await api(`/students/${id}/toggle-fee`, 'POST'); toast('Fee status update ho gaya'); loadAll(); }
+async function deleteStudent(id) { if (confirm('Student delete karna hai?')) { await api(`/students/${id}`, 'DELETE'); toast('Student delete ho gaya'); loadAll(); } }
+async function deleteRoom(id) { if (confirm('Room delete karna hai?')) { await api(`/rooms/${id}`, 'DELETE'); toast('Room delete ho gaya'); loadAll(); } }
+
+loadAll();
+</script>
+</body>
+</html>

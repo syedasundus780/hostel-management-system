@@ -9,21 +9,21 @@ pipeline {
     stages {
         stage('Clone Code') {
             steps {
-                echo 'GitHub se latest code le rahe hain...'
+                echo 'Fetching latest code from GitHub...'
                 checkout scm
             }
         }
 
         stage('Build Docker Images') {
             steps {
-                echo 'Frontend aur Backend ki images ban rahi hain...'
+                echo 'Building Docker images...'
                 sh 'docker compose build'
             }
         }
 
         stage('Deploy Containers') {
             steps {
-                echo 'Purane containers band, naye start...'
+                echo 'Stopping old containers and starting new ones...'
                 sh 'docker compose down'
                 sh 'docker compose up -d'
             }
@@ -31,7 +31,7 @@ pipeline {
 
         stage('Health Check') {
             steps {
-                echo 'Backend aur Frontend check kar rahe hain...'
+                echo 'Checking backend and frontend health...'
                 sh '''
                     for i in $(seq 1 24); do
                         if curl -sf http://localhost:5001/api/health > /dev/null; then
@@ -54,10 +54,10 @@ pipeline {
 
     post {
         success {
-            echo 'BUILD SUCCESSFUL. Hostel app yahan khulegi: http://localhost:8082'
+            echo 'BUILD SUCCESSFUL. Hostel app is live at: http://localhost:8082'
         }
         failure {
-            echo 'BUILD FAILED. Console Output check karo.'
+            echo 'BUILD FAILED. Check the Console Output.'
         }
     }
 }

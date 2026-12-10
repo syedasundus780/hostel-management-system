@@ -47,11 +47,11 @@ async function initDB() {
       await new Promise(r => setTimeout(r, 3000));
     }
   }
-  console.error('Database se connect nahi ho saka.');
+  console.error('Could not connect to the database.');
   process.exit(1);
 }
 
-// Pehli dafa demo ke liye sample data
+// Sample data for the first run (demo)
 async function seedData() {
   const [[{ c }]] = await pool.query('SELECT COUNT(*) AS c FROM rooms');
   if (c > 0) return;
@@ -107,22 +107,22 @@ app.get('/api/rooms', wrap(async (req, res) => {
 app.post('/api/rooms', wrap(async (req, res) => {
   const { room_no, room_type, floor, capacity, fee } = req.body;
   if (!room_no || !room_type || !capacity || !fee) {
-    return res.status(400).json({ error: 'Sab fields zaroori hain' });
+    return res.status(400).json({ error: 'All fields are required' });
   }
   try {
     await pool.query(
       'INSERT INTO rooms (room_no, room_type, floor, capacity, fee) VALUES (?,?,?,?,?)',
       [room_no, room_type, floor || 1, capacity, fee]);
-    res.status(201).json({ message: 'Room add ho gaya' });
+    res.status(201).json({ message: 'Room added' });
   } catch (e) {
-    if (e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Yeh room number pehle se maujood hai' });
+    if (e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'This room number already exists' });
     throw e;
   }
 }));
 
 app.delete('/api/rooms/:id', wrap(async (req, res) => {
   await pool.query('DELETE FROM rooms WHERE id = ?', [req.params.id]);
-  res.json({ message: 'Room delete ho gaya' });
+  res.json({ message: 'Room deleted' });
 }));
 
 // Students
@@ -136,42 +136,42 @@ app.get('/api/students', wrap(async (req, res) => {
 app.post('/api/students', wrap(async (req, res) => {
   const { name, roll_no, phone, department } = req.body;
   if (!name || !roll_no || !phone || !department) {
-    return res.status(400).json({ error: 'Sab fields zaroori hain' });
+    return res.status(400).json({ error: 'All fields are required' });
   }
   await pool.query(
     'INSERT INTO students (name, roll_no, phone, department) VALUES (?,?,?,?)',
     [name, roll_no, phone, department]);
-  res.status(201).json({ message: 'Student add ho gaya' });
+  res.status(201).json({ message: 'Student added' });
 }));
 
 app.delete('/api/students/:id', wrap(async (req, res) => {
   await pool.query('DELETE FROM students WHERE id = ?', [req.params.id]);
-  res.json({ message: 'Student delete ho gaya' });
+  res.json({ message: 'Student deleted' });
 }));
 
-// Room allot karna (capacity check ke saath)
+// Allot a room (with capacity check)
 app.post('/api/students/:id/allocate', wrap(async (req, res) => {
   const { room_id } = req.body;
   const [[room]] = await pool.query(`
     SELECT r.capacity, COUNT(s.id) AS occupied
     FROM rooms r LEFT JOIN students s ON s.room_id = r.id
     WHERE r.id = ? GROUP BY r.id`, [room_id]);
-  if (!room) return res.status(404).json({ error: 'Room nahi mila' });
+  if (!room) return res.status(404).json({ error: 'Room not found' });
   if (Number(room.occupied) >= room.capacity) {
-    return res.status(400).json({ error: 'Yeh room full hai' });
+    return res.status(400).json({ error: 'This room is full' });
   }
   await pool.query('UPDATE students SET room_id = ? WHERE id = ?', [room_id, req.params.id]);
-  res.json({ message: 'Room allot ho gaya' });
+  res.json({ message: 'Room allotted' });
 }));
 
 app.post('/api/students/:id/vacate', wrap(async (req, res) => {
   await pool.query('UPDATE students SET room_id = NULL WHERE id = ?', [req.params.id]);
-  res.json({ message: 'Room khali kar diya' });
+  res.json({ message: 'Room vacated' });
 }));
 
 app.post('/api/students/:id/toggle-fee', wrap(async (req, res) => {
   await pool.query('UPDATE students SET fee_paid = NOT fee_paid WHERE id = ?', [req.params.id]);
-  res.json({ message: 'Fee status update ho gaya' });
+  res.json({ message: 'Fee status updated' });
 }));
 
 initDB().then(() => {

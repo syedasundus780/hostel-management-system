@@ -127,7 +127,7 @@
   <!-- DASHBOARD -->
   <section class="view active" id="view-dashboard">
     <div class="topbar">
-      <div><h2>Dashboard</h2><p>Hostel ka mukammal overview</p></div>
+      <div><h2>Dashboard</h2><p>Complete overview of the hostel</p></div>
     </div>
     <div class="stats" id="stats"></div>
     <div class="card">
@@ -147,7 +147,7 @@
   <!-- ROOMS -->
   <section class="view" id="view-rooms">
     <div class="topbar">
-      <div><h2>Rooms</h2><p>Saare rooms aur unki availability</p></div>
+      <div><h2>Rooms</h2><p>All rooms and their availability</p></div>
       <button class="btn" onclick="openRoomModal()">+ Add Room</button>
     </div>
     <div class="rooms" id="rooms"></div>
@@ -156,11 +156,11 @@
   <!-- STUDENTS -->
   <section class="view" id="view-students">
     <div class="topbar">
-      <div><h2>Students</h2><p>Registered students aur room allotment</p></div>
+      <div><h2>Students</h2><p>Registered students and room allotment</p></div>
       <button class="btn" onclick="openStudentModal()">+ Add Student</button>
     </div>
     <div class="card">
-      <input class="search" id="search" placeholder="🔍 Name, roll no ya department search karo...">
+      <input class="search" id="search" placeholder="🔍 Search by name, roll no or department...">
       <div class="table-wrap" style="margin-top:14px"><table>
         <thead><tr><th>Student</th><th>Roll No</th><th>Department</th><th>Phone</th><th>Room</th><th>Fee</th><th>Actions</th></tr></thead>
         <tbody id="students"></tbody>
@@ -193,7 +193,7 @@
 <!-- Student modal -->
 <div class="overlay" id="studentModal"><div class="modal">
   <h3>Add New Student</h3>
-  <label>Full Name</label><input id="s_name" placeholder="Student ka naam">
+  <label>Full Name</label><input id="s_name" placeholder="Student name">
   <div class="row2">
     <div><label>Roll No</label><input id="s_roll" placeholder="CS-22-001"></div>
     <div><label>Phone</label><input id="s_phone" placeholder="03xx-xxxxxxx"></div>
@@ -207,7 +207,7 @@
 
 <!-- Allocate modal -->
 <div class="overlay" id="allocModal"><div class="modal">
-  <h3>Room Allot Karo</h3>
+  <h3>Allot Room</h3>
   <p id="alloc-name" style="color:var(--muted);font-size:14px"></p>
   <label>Available Rooms</label>
   <select id="alloc-room"></select>
@@ -240,7 +240,7 @@ async function api(path, method = 'GET', body) {
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Kuch masla aa gaya');
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
   return data;
 }
 
@@ -258,7 +258,7 @@ async function loadAll() {
     const [stats, r, s] = await Promise.all([api('/stats'), api('/rooms'), api('/students')]);
     rooms = r; students = s;
     renderStats(stats); renderRooms(); renderStudents(); renderRecent();
-  } catch (e) { toast('Backend se connect nahi ho raha', true); }
+  } catch (e) { toast('Cannot connect to backend', true); }
 }
 
 function renderStats(s) {
@@ -289,7 +289,7 @@ function renderRecent() {
       <td>${esc(s.department)}</td>
       <td>${s.room_no ? esc(s.room_no) : '<span class="badge gray">Not allotted</span>'}</td>
       <td>${s.fee_paid ? '<span class="badge green">Paid</span>' : '<span class="badge amber">Pending</span>'}</td>
-    </tr>`).join('') : '<tr><td colspan="4" class="empty">Koi student nahi</td></tr>';
+    </tr>`).join('') : '<tr><td colspan="4" class="empty">No students yet</td></tr>';
 }
 
 function renderRooms() {
@@ -308,7 +308,7 @@ function renderRooms() {
       <div class="fee">${money(r.fee)} / month</div>
       <div class="actions"><button class="btn danger sm" onclick="deleteRoom(${r.id})">Delete</button></div>
     </div>`;
-  }).join('') : '<div class="card empty">Koi room nahi, "Add Room" dabao</div>';
+  }).join('') : '<div class="card empty">No rooms yet. Click "Add Room"</div>';
 }
 
 function renderStudents() {
@@ -330,7 +330,7 @@ function renderStudents() {
         <button class="btn ok sm" onclick="toggleFee(${s.id})">Fee</button>
         <button class="btn danger sm" onclick="deleteStudent(${s.id})">Delete</button>
       </div></td>
-    </tr>`).join('') : '<tr><td colspan="7" class="empty">Koi student nahi mila</td></tr>';
+    </tr>`).join('') : '<tr><td colspan="7" class="empty">No student found</td></tr>';
 }
 $('search').oninput = renderStudents;
 
@@ -349,7 +349,7 @@ async function saveRoom() {
       room_type: opt.value, capacity: opt.dataset.cap, fee: $('r_fee').value
     });
     closeModals(); $('r_no').value = ''; $('r_fee').value = '';
-    toast('Room add ho gaya ✅'); loadAll();
+    toast('Room added ✅'); loadAll();
   } catch (e) { toast(e.message, true); }
 }
 
@@ -361,7 +361,7 @@ async function saveStudent() {
     });
     closeModals();
     ['s_name', 's_roll', 's_phone', 's_dept'].forEach(i => $(i).value = '');
-    toast('Student add ho gaya ✅'); loadAll();
+    toast('Student added ✅'); loadAll();
   } catch (e) { toast(e.message, true); }
 }
 
@@ -371,24 +371,24 @@ function openAlloc(id) {
   $('alloc-name').textContent = 'Student: ' + s.name;
   const free = rooms.filter(r => Number(r.occupied) < r.capacity);
   $('alloc-room').innerHTML = free.length
-    ? free.map(r => `<option value="${r.id}">Room ${esc(r.room_no)} (${r.room_type}) - ${r.capacity - r.occupied} bed khali</option>`).join('')
-    : '<option value="">Koi room khali nahi</option>';
+    ? free.map(r => `<option value="${r.id}">Room ${esc(r.room_no)} (${r.room_type}) - ${r.capacity - r.occupied} bed(s) free</option>`).join('')
+    : '<option value="">No room available</option>';
   $('allocModal').classList.add('show');
 }
 
 async function confirmAllocate() {
   const room_id = $('alloc-room').value;
-  if (!room_id) return toast('Koi room available nahi', true);
+  if (!room_id) return toast('No room available', true);
   try {
     await api(`/students/${allocStudentId}/allocate`, 'POST', { room_id });
-    closeModals(); toast('Room allot ho gaya ✅'); loadAll();
+    closeModals(); toast('Room allotted ✅'); loadAll();
   } catch (e) { toast(e.message, true); }
 }
 
-async function vacate(id) { await api(`/students/${id}/vacate`, 'POST'); toast('Room khali kar diya'); loadAll(); }
-async function toggleFee(id) { await api(`/students/${id}/toggle-fee`, 'POST'); toast('Fee status update ho gaya'); loadAll(); }
-async function deleteStudent(id) { if (confirm('Student delete karna hai?')) { await api(`/students/${id}`, 'DELETE'); toast('Student delete ho gaya'); loadAll(); } }
-async function deleteRoom(id) { if (confirm('Room delete karna hai?')) { await api(`/rooms/${id}`, 'DELETE'); toast('Room delete ho gaya'); loadAll(); } }
+async function vacate(id) { await api(`/students/${id}/vacate`, 'POST'); toast('Room vacated'); loadAll(); }
+async function toggleFee(id) { await api(`/students/${id}/toggle-fee`, 'POST'); toast('Fee status updated'); loadAll(); }
+async function deleteStudent(id) { if (confirm('Delete this student?')) { await api(`/students/${id}`, 'DELETE'); toast('Student deleted'); loadAll(); } }
+async function deleteRoom(id) { if (confirm('Delete this room?')) { await api(`/rooms/${id}`, 'DELETE'); toast('Room deleted'); loadAll(); } }
 
 loadAll();
 </script>

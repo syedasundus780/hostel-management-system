@@ -78,7 +78,11 @@
   th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
   tr:hover td { background: #f8fafc; }
   .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; display: inline-grid; place-items: center; font-weight: 700; margin-right: 10px; vertical-align: middle; }
-  .row-actions { display: flex; gap: 6px; }
+  .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
+.row-actions .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; height: 32px; }
+.row-actions .btn-main { width: 100px; }
+.row-actions .btn-fee { width: 56px; }
+.row-actions .btn-del { width: 36px; padding: 0; }
   .empty { text-align: center; color: var(--muted); padding: 30px; }
 
   /* Modal */
@@ -120,7 +124,7 @@
     <button data-view="rooms">🛏️ Rooms</button>
     <button data-view="students">🎓 Students</button>
   </nav>
-  <div class="version">Version 5.0</div>
+  <div class="version">Version 6.0</div>
 </aside>
 
 <main>
@@ -325,10 +329,10 @@ function renderStudents() {
       <td>${s.fee_paid ? '<span class="badge green">Paid</span>' : '<span class="badge amber">Pending</span>'}</td>
       <td><div class="row-actions">
         ${s.room_id
-          ? `<button class="btn ghost sm" onclick="vacate(${s.id})">Vacate</button>`
-          : `<button class="btn sm" onclick="openAlloc(${s.id})">Allot Room</button>`}
-        <button class="btn ok sm" onclick="toggleFee(${s.id})">Fee</button>
-        <button class="btn danger sm" onclick="deleteStudent(${s.id})">Delete</button>
+        ? `<button class="btn ghost sm btn-main" onclick="vacate(${s.id})">Vacate</button>`
+: `<button class="btn sm btn-main" onclick="openAlloc(${s.id})">Allot Room</button>`}
+<button class="btn ok sm btn-fee" onclick="toggleFee(${s.id})">Fee</button>
+<button class="btn danger sm btn-del" title="Delete" onclick="deleteStudent(${s.id})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
       </div></td>
     </tr>`).join('') : '<tr><td colspan="7" class="empty">No student found</td></tr>';
 }
